@@ -184,9 +184,6 @@ def main(snapshot_date):
 
     save_state(filename, new_last_processed_week)
 
-if __name__ == "__main__":
-
-    main()
 
 
 

@@ -10,3 +10,5 @@ def main():
     engine = connect_to_db()
     run_reference_data(engine)
 
+if __name__ == "__main__":
+    main()

@@ -7,7 +7,6 @@ from generate_raw_shipments import generate_shipments_for_day
 from simulate_shipments import SimulationEngine
 from snapshot import run_snapshot
 from alert_engine import main as run_alert_engine
-from generator import main as generate_data
 from operations import insert_shipments, insert_invoices
 from generate_invoices import generate_invoices
 from dotenv import load_dotenv
@@ -46,12 +45,6 @@ def run_analytics(snapshot_date=None):
         snapshot_date = datetime.now(timezone.utc).date()
         
     logging.info("Analitycs started for %s", snapshot_date)
-
-    try:
-        generate_data()
-    except Exception as e:
-        logging.error(f"Generator error: {e}")
-        sys.exit()
 
     for i in range(3):
         try:
@@ -93,6 +86,7 @@ def main():
         customer_ids = [row[0] for row in customer_data]
 
     run_simulation(start_date, end_date, demand_pattern, warehouse_ids, customer_ids, db_engine)
+    run_analytics()
 
 if __name__ == "__main__":
     main()

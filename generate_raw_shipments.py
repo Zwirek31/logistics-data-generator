@@ -15,7 +15,6 @@ def generate_shipments_for_day(day, demand, warehouse_ids, customer_ids):
         buffer = random.randint(6, 36)
         ready_at = created_at + timedelta(hours=prep_time)
         planned_delivery_date = ready_at + timedelta(hours=buffer)
-        status = None
             
         shipment = {
         "customer_id": customer_id,
