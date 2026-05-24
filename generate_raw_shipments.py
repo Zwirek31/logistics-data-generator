@@ -24,7 +24,7 @@ def generate_shipments_for_day(day, demand, warehouse_ids, customer_ids):
         "ready_at": ready_at,
         "planned_delivery_date": planned_delivery_date,
         "actual_delivery_date": None,
-        "status": status
+        "status": "CREATED"
         }
         
         new_shipments.append(shipment)

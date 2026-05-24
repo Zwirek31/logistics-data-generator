@@ -12,16 +12,12 @@ def insert_warehouses(engine):
 
     stmt = text("""INSERT INTO warehouses(name, address, city)
         VALUES (:name, :address, :city)
-        RETURNING warehouse_id
         """)
 
     with engine.begin() as conn:
-        warehouse_ids = []
-        
-        for warehouse in data: 
-            result = conn.execute(stmt, warehouse)
-            warehouse_ids.append(result.scalar())
-
+        conn.execute(stmt, data)
+            
+            
 def insert_customers(engine):
     customers = [
         {"name": "TechCore Solutions", "industry": "Technology"},
@@ -36,12 +32,60 @@ def insert_customers(engine):
 
     stmt = text("""INSERT INTO customers(name, industry)
             VALUES (:name, :industry)
-            RETURNING customer_id
             """)
 
     with engine.begin() as conn:
-        customer_ids = []
+        conn.execute(stmt, customers)
 
-        for customer in customers:
-            result = conn.execute(stmt, customer)
-            customer_ids.append(result.scalar())
+def insert_shipments(db_engine, finished):
+
+    inserted_shipments = []
+
+    stmt = text("""INSERT INTO shipments(customer_id, created_at, warehouse_id, planned_delivery_date, actual_delivery_date, status)
+            VALUES (:customer_id, :created_at, :warehouse_id, :planned_delivery_date, :actual_delivery_date, :status)
+                RETURNING shipment_id
+            """)
+    
+    with db_engine.begin() as conn:
+        result = conn.execute(stmt, finished)
+        data = result.all()
+        shipment_ids = [{"shipment_id": row[0]} for row in data]
+        inserted_shipments = [d1 | d2 for d1, d2 in zip(finished, shipment_ids)]
+
+    return inserted_shipments
+
+def insert_invoices(db_engine, invoices):
+
+    invoices = [
+    dict(
+        shipment_id=shipment_id,
+        amount=amount,
+        invoice_type=invoice_type,
+        parent_invoice_id=parent_invoice_id
+    )
+    for shipment_id, amount, invoice_type, parent_invoice_id in invoices
+    ]
+    
+    normal_invoices = [i for i in invoices if i["invoice_type"] == "NORMAL"]
+    correction_invoices = [i for i in invoices if i["invoice_type"] == "CORRECTION"]
+
+    normal_invoice_map = {}
+
+    try:
+        stmt = text("""INSERT INTO invoices(shipment_id, amount, invoice_type, parent_invoice_id)
+            VALUES (:shipment_id, :amount, :invoice_type, :parent_invoice_id)
+                    RETURNING invoice_id
+            """)
+        
+        with db_engine.begin() as conn:
+            for invoice in normal_invoices:
+                result = conn.execute(stmt, invoice)
+                invoice_id = result.scalar()
+                normal_invoice_map[invoice["shipment_id"]] = invoice_id
+            
+            for invoice in correction_invoices:
+                invoice["parent_invoice_id"] = normal_invoice_map[invoice["shipment_id"]]
+                conn.execute(stmt, invoice)
+    
+    except Exception as e: 
+        print(f"Wystąpił błąd: {e}")

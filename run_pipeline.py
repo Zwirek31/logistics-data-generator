@@ -1,11 +1,15 @@
 from datetime import datetime, timezone, date, timedelta
+from sqlalchemy import text
 import sys
 import time
+from db import connect_to_db
 from generate_raw_shipments import generate_shipments_for_day
 from simulate_shipments import SimulationEngine
 from snapshot import run_snapshot
 from alert_engine import main as run_alert_engine
 from generator import main as generate_data
+from operations import insert_shipments, insert_invoices
+from generate_invoices import generate_invoices
 from dotenv import load_dotenv
 import logging
 
@@ -16,23 +20,25 @@ logging.basicConfig(
 
 load_dotenv()
 
-def run_simulation(start_date, end_date, demand_pattern):
+def run_simulation(start_date, end_date, demand_pattern, warehouse_ids, customer_ids, db_engine):
     days_to_simulate = (end_date - start_date).days + 1
     date_range = [start_date + timedelta(days=i) for i in range(days_to_simulate)]
 
-    engine = SimulationEngine()
+    simulation_engine = SimulationEngine()
 
     logging.info("Simulation started for %s - %s", start_date, end_date)
 
     for i, day in enumerate(date_range):
         demand = demand_pattern[i % len(demand_pattern)]
-        logging.info("Backlog before: %s", len(engine.queue))
-        new_shipments = generate_shipments_for_day(day, demand)
+        logging.info("Backlog before: %s", len(simulation_engine.queue))
+        new_shipments = generate_shipments_for_day(day, demand, warehouse_ids, customer_ids)
         logging.info("Incoming: %s", len(new_shipments))
-        finished = engine.process_day(day, new_shipments)
+        finished = simulation_engine.process_day(day, new_shipments)
         logging.info("Processed: %s", len(finished))
-        insert_shipments(finished)
-        logging.info("Backlog after: %s", len(engine.queue))
+        inserted_shipments = insert_shipments(db_engine, finished)
+        logging.info("Backlog after: %s", len(simulation_engine.queue))
+        invoices = generate_invoices(inserted_shipments)
+        insert_invoices(db_engine, invoices)
 
 def run_analytics(snapshot_date=None):
 
@@ -71,10 +77,23 @@ def run_analytics(snapshot_date=None):
     
     logging.info("See you in another life, brother.")
 
-    def main():
-        start_date = date(2026, 4, 1)
-        end_date = date(2026, 4, 30)
-        demand_pattern= [20,20,20,35,35,35,20,20]
-        run_simulation(start_date, end_date, demand_pattern)
+def main():
+    start_date = date(2026, 4, 1)
+    end_date = date(2026, 4, 30)
+    demand_pattern= [20,20,20,35,35,35,20,20]
 
+    db_engine = connect_to_db()
+
+    with db_engine.connect() as conn:
+        warehouse_result = conn.execute(text("SELECT warehouse_id FROM warehouses"))
+        warehouse_data = warehouse_result.all()
+        warehouse_ids = [row[0] for row in warehouse_data]
+        customer_result = conn.execute(text("SELECT customer_id FROM customers"))
+        customer_data = customer_result.all()
+        customer_ids = [row[0] for row in customer_data]
+
+    run_simulation(start_date, end_date, demand_pattern, warehouse_ids, customer_ids, db_engine)
+
+if __name__ == "__main__":
+    main()
     
