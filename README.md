@@ -41,6 +41,7 @@ Ready_at - timestamp indicating when a shipment becomes ready for processing., w
 Planned vs actual delivery date - the system predicts two dates that are saved in the database. The planned delivery date is determined when the shipment is generated, and the actual delivery date is assigned once the shipment is processed and delivered by the simulation engine.
 
 5. Analytics
+
 Weekly KPI - based on the generated and processed data, the system calculates weekly measurable values, such as the number of shipments, weekly revenue and delay percentage. 
 
 Revenue delta - percentage change in weekly revenue compared to the previous week. It is used to detect sudden drops or spikes in system performance.
