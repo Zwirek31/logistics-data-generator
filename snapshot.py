@@ -9,13 +9,13 @@ def run_snapshot(snapshot_date):
             INSERT INTO weekly_kpi_snapshot 
             (snapshot_date, week_start, shipment_count, weekly_revenue, delay_percentage)
             SELECT
-                :snapshot_date::DATE,
+                CAST(:snapshot_date AS DATE),
                 week_start,
                 shipment_count,
                 weekly_revenue,
                 delay_percentage
             FROM weekly_kpi
-            WHERE week_start < date_trunc('week', :snapshot_date::DATE)
+            WHERE week_start < date_trunc('week', CAST(:snapshot_date AS DATE))
             ON CONFLICT (snapshot_date, week_start)
             DO NOTHING
         """)

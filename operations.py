@@ -47,10 +47,11 @@ def insert_shipments(db_engine, finished):
             """)
     
     with db_engine.begin() as conn:
-        result = conn.execute(stmt, finished)
-        data = result.all()
-        shipment_ids = [{"shipment_id": row[0]} for row in data]
-        inserted_shipments = [d1 | d2 for d1, d2 in zip(finished, shipment_ids)]
+        for shipment in finished:
+            result = conn.execute(stmt, shipment)
+            shipment_id = result.scalar()
+            shipment["shipment_id"] = shipment_id
+            inserted_shipments.append(shipment)
 
     return inserted_shipments
 

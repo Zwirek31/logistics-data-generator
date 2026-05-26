@@ -34,10 +34,11 @@ def run_simulation(start_date, end_date, demand_pattern, warehouse_ids, customer
         logging.info("Incoming: %s", len(new_shipments))
         finished = simulation_engine.process_day(day, new_shipments)
         logging.info("Processed: %s", len(finished))
-        inserted_shipments = insert_shipments(db_engine, finished)
-        logging.info("Backlog after: %s", len(simulation_engine.queue))
-        invoices = generate_invoices(inserted_shipments)
-        insert_invoices(db_engine, invoices)
+        if finished:
+            inserted_shipments = insert_shipments(db_engine, finished)
+            logging.info("Backlog after: %s", len(simulation_engine.queue))
+            invoices = generate_invoices(inserted_shipments)
+            insert_invoices(db_engine, invoices)
 
 def run_analytics(snapshot_date=None):
 
